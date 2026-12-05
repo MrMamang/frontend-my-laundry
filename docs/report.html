@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Laporan Tahap 4 — Testing dan Profiling MyLaundry</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+    h1 { font-size: 16pt; color: #0b1326; border-bottom: 2px solid #0284c7; padding-bottom: 6px; margin-bottom: 8px; }
+    h2 { font-size: 12pt; color: #0369a1; margin-top: 14px; margin-bottom: 6px; border-left: 4px solid #0284c7; padding-left: 8px; }
+    p, li { margin: 4px 0; }
+    .meta { background: #f1f5f9; padding: 10px 12px; border-radius: 6px; font-size: 9.5pt; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; font-size: 9pt; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; vertical-align: top; }
+    th { background: #e2e8f0; color: #0f172a; font-weight: 600; }
+    .pass { color: #15803d; font-weight: 700; }
+    .pending { color: #b45309; font-weight: 700; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 6px; font-size: 8pt; white-space: pre-wrap; margin: 6px 0; }
+    .note { background: #fffbeb; border: 1px solid #fcd34d; padding: 8px 10px; border-radius: 6px; font-size: 9pt; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Laporan Tahap 4: Testing dan Profiling — Aplikasi MyLaundry</h1>
+  <div class="meta">
+    <strong>Kelompok:</strong> Team Sigmas (Moch. Musa Chusnaini [Ketua], Muhammad Hafidzal Rahmadi, Ariel Ardianyah, Faris Ramadhan Riyanto, Lalu Irgi Nabil Farhan)<br />
+    <strong>Mata Kuliah:</strong> Pemrograman Mobile (PjBL) &nbsp;|&nbsp; <strong>Tanggal Pengujian Awal:</strong> 5 Desember 2026<br />
+    <strong>Frontend Repo:</strong> https://github.com/MrMamang/frontend-my-laundry &nbsp;|&nbsp;
+    <strong>Backend Repo:</strong> https://github.com/MrMamang/backend-my-laundry
+  </div>
+
+  <h2>1. Ringkasan Eksekusi &amp; Matriks Test Case</h2>
+  <p>Pengujian awal dijalankan pada implementasi <strong>React Native (Expo) + TypeScript</strong> dan <strong>Laravel 11 + Sanctum + Queue</strong> menggunakan Node test runner (<code>node --import tsx --test</code>), TypeScript compiler (<code>tsc --noEmit</code>), serta Laravel PHPUnit Feature Test (SQLite in-memory).</p>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Skenario Pengujian</th>
+        <th>Metode / Kondisi</th>
+        <th>Status Aktual</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>TC-01</td><td>Registrasi nomor <code>08...</code> &rarr; normalisasi <code>628...</code> + terbit Sanctum Bearer Token</td><td>Laravel Feature Test</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-02</td><td>Akses endpoint terproteksi tanpa token menghasilkan HTTP <code>401</code> + hapus token lokal</td><td>Laravel + Axios Test</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-03</td><td>Validasi RBAC: Customer mengakses route Admin ditolak HTTP <code>403</code></td><td>Laravel Feature Test</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-04</td><td>Pembuatan order dengan GPS, kalkulasi <code>total_price</code>, kode <code>ML-YYYYMMDD-XXX</code></td><td>Laravel Feature Test</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-05</td><td>Update status Admin, pencatatan <code>order_status_logs</code>, &amp; antrean job <code>ShouldQueue</code></td><td>Laravel Queue::fake()</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-06</td><td>Validasi payload invalid HTTP <code>422</code> &amp; logout mencabut token + hapus <code>expo_push_token</code></td><td>Laravel Feature Test</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-07</td><td>Parsing DTO Zod (<code>NUMERIC</code> string &rarr; <code>number</code>, tanggal ISO-8601) &amp; tautan <code>wa.me</code> tanpa <code>tel:</code></td><td>Frontend Unit Test</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-08</td><td>Retry 3x Exponential Backoff (1s, 2s) pada <code>GET</code> gagal, tanpa retry pada <code>POST</code></td><td>Mock HTTP Server Test</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-09</td><td>Timeout HTTP abort cepat &amp; non-blocking async serta blokir mutasi saat Mode Offline</td><td>Mock Slow Server + Unit</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-10</td><td>Cleanup 100 siklus mount/unmount <code>AppState</code> &amp; GPS listener (0 listener tersisa)</td><td>Stress Test Lifecycle</td><td class="pass">PASS</td></tr>
+      <tr><td>TC-11</td><td>Audit rasio kontras WCAG 2.1 tema gelap (<code>#0b1326</code>) &amp; touch target minimal 48dp</td><td>Kalkulasi Luminansi</td><td class="pass">PASS (6/6)</td></tr>
+      <tr><td>TC-12</td><td>Uji E2E perangkat fisik (Expo Go/APK), Android Studio Profiler, &amp; Accessibility Scanner</td><td>Perangkat Fisik Android</td><td class="pending">DIJADWALKAN*</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Hasil Pengujian Otomatis (Backend &amp; Frontend)</h2>
+  <p><strong>Backend Laravel (<code>php artisan test</code>):</strong> 7 passed (24 assertions), durasi <code>29.81s</code>.</p>
+  <pre>PASS  Tests\Unit\ExampleTest (1 test)
+PASS  Tests\Feature\ExampleTest (1 test)
+PASS  Tests\Feature\MyLaundryApiTest
+  ✓ customer can register normalize phone and receive sanctum token (7.89s)
+  ✓ unauthenticated request returns 401 (0.66s)
+  ✓ customer can create order with gps and cannot access admin endpoints (1.10s)
+  ✓ admin can update order status write audit log and dispatch async push job (1.03s)
+  ✓ validation 422 and logout revokes token and clears push token (0.24s)
+Tests: 7 passed (24 assertions) | Duration: 29.81s</pre>
+
+  <p><strong>Frontend TypeScript (<code>tsc --noEmit</code> &amp; <code>npm test</code>):</strong> 0 error typecheck, 7/7 test lulus (<code>805.62ms</code>).</p>
+  <pre>✔ DTO parsing converts PostgreSQL NUMERIC strings to numbers and validates ISO-8601 dates (3.69ms)
+✔ Phone normalization, price calculation, and WhatsApp deep link (no tel: fallback) (0.31ms)
+✔ SecureTokenStorage persists, reads, and clears Sanctum Bearer token (0.43ms)
+✔ Axios client injects Bearer token, retries GET 3x with exponential backoff, never retries POST, and clears token on 401 (58.77ms)
+✔ Axios enforces 10,000 ms timeout without hanging and non-blocking async promises run concurrently (91.73ms)
+✔ Offline resilience disables mutations and AppState + GPS cleanup prevents listener leaks (2.18ms)
+✔ DESIGN_TOKENS meet WCAG AA contrast (&gt;= 4.5:1) and &gt;= 48dp minimum touch target (0.91ms)
+Tests: 7 passed | Fail: 0 | Duration: 805.62ms</pre>
+
+  <h2>3. Audit Bug UI/Aksesibilitas, Profiling Memori/Parsing, &amp; Perbaikan</h2>
+  <p><strong>Temuan Nyata dari Audit Desain Stitch &amp; Implementasi:</strong></p>
+  <ul>
+    <li>Teks badge status pada mockup beranda pelanggan terpotong di tengah kata (<code>DIPROSE/S</code>, <code>SELESA/I</code>).</li>
+    <li>Baris chip filter pada <code>admin_dashboard</code> terpotong di sisi kanan; tombol sheet <em>Tambah Layanan</em> tertutup bottom bar.</li>
+    <li>Tag viewport pada <code>admin_dashboard/code.html</code> sempat memakai <code>maximum-scale=1.0, user-scalable=no</code> yang menghalangi zoom aksesibilitas.</li>
+    <li>Inkonsistensi mockup: ikon telepon bulat pada detail pesanan admin (padahal kebijakan menghapus <code>tel:</code>), field <em>Konfirmasi Kata Sandi</em> di layar daftar, dan tautan <em>Lupa kata sandi?</em> di layar login.</li>
+  </ul>
+  <p><strong>Perbaikan yang Sudah Diimplementasikan di Kode:</strong></p>
+  <ul>
+    <li>Komponen <code>StatusBadge</code> dengan <code>numberOfLines={1}</code> dan <code>minWidth: 88</code>; <code>AccessibleButton</code> dengan <code>minHeight: 48</code> dp dan atribut <code>accessibilityRole</code>/<code>accessibilityLabel</code>.</li>
+    <li><code>OrderHistoryList</code> memakai virtualisasi <code>FlatList</code> + <code>React.memo</code> + <code>removeClippedSubviews</code> untuk mencegah scroll jank.</li>
+    <li><code>bindLifecycleAndGpsSubscriptions</code> memastikan seluruh listener <code>AppState</code> &amp; GPS di-cleanup (0 listener aktif setelah 100 siklus mount/unmount).</li>
+    <li>Job <code>SendOrderStatusPushNotification</code> memakai <code>ShouldQueue</code> agar update status di Laravel tidak memblokir respons HTTP.</li>
+  </ul>
+
+  <p><strong>Hasil Pengukuran Kontras WCAG 2.1 (vs <code>#0b1326</code>) &amp; Micro-Profiling Memori Node/V8 (<code>audit-metrics.ts</code>):</strong></p>
+  <ul>
+    <li><strong>Kontras Warna:</strong> <code>#8ed5ff</code> (11.55:1), <code>#38bdf8</code> (8.63:1), <code>#56e5a9</code> (11.61:1), <code>#ffb4ab</code> (10.89:1), <code>#f8fafc</code> (17.68:1), <code>#cbd5e1</code> (12.46:1) — seluruhnya <strong>PASS WCAG AA (&ge; 4.5:1)</strong>.</li>
+    <li><strong>Parsing &amp; Heap Footprint (500 objek <code>OrderDTO</code> via Zod):</strong> durasi parse <code>17.07 ms</code>; Heap sebelum <code>9.51 MB</code> &rarr; sesudah <code>13.23 MB</code> (delta <code>3.72 MB</code>).</li>
+  </ul>
+
+  <div class="note">
+    <strong>*Cakupan Lanjutan (Sebelum Cutoff 31 Des 2026):</strong> Pengukuran profiler perangkat keras Android (CPU thread, konsumsi baterai <code>dumpsys batterystats</code>, FPS rendering pada device fisik, dan Android Accessibility Scanner pada APK) akan dijalankan saat integrasi build perangkat fisik dan diperbarui ke laporan/repository sebelum batas cutoff.
+  </div>
+</body>
+</html>

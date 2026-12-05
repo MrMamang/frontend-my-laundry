@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "MyLaundry",
+    "slug": "my-laundry",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "mylaundry",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Digunakan untuk menentukan titik koordinat jemput dan antar cucian."
+      }
+    },
+    "android": {
+      "package": "com.teamsigmas.mylaundry",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-location",
+      "expo-notifications"
+    ]
+  }
+}
